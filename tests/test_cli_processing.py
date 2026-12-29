@@ -117,6 +117,27 @@ class ProcessingTest(unittest.TestCase):
                 self.boto3.client.assert_not_called()
                 self.create_engine.assert_not_called()
 
+    def test_manifest_array_fields_are_validated_before_processing(self):
+        manifest = self.folder / "case.json"
+        previous = b'{"previous": true}\n'
+        self.output.write_bytes(previous)
+        for field in ("applicants", "comparison_matrix"):
+            for value in (None, "private-marker"):
+                with self.subTest(field=field, value=value):
+                    contents = json.dumps({field: value}).encode("utf-8")
+                    manifest.write_bytes(contents)
+                    error = io.StringIO()
+                    with redirect_stderr(error), self.assertRaises(SystemExit) as stopped:
+                        self.run_manifest(manifest)
+                    self.assertEqual(stopped.exception.code, 1)
+                    self.assertIn(f"{field} must be an array", error.getvalue())
+                    self.assertNotIn("private-marker", error.getvalue())
+                    self.assertEqual(manifest.read_bytes(), contents)
+                    self.assertEqual(self.output.read_bytes(), previous)
+                    self.assertFalse((self.folder / "dataset").exists())
+                    self.boto3.client.assert_not_called()
+                    self.create_engine.assert_not_called()
+
     def test_non_utf8_json_reports_error_before_processing(self):
         manifest = self.folder / "case.json"
         contents = b'{"applicants": "\xff"}'

@@ -29,6 +29,9 @@ class JsonInputHandler(BaseInputHandler):
             raise JsonInputError("JSON input is too large or deeply nested") from exc
         if not isinstance(data, dict):
             raise JsonInputError("JSON input must be a JSON object")
+        for field in ("applicants", "comparison_matrix"):
+            if field in data and not isinstance(data[field], list):
+                raise JsonInputError(f"{field} must be an array")
         self.data = data
 
         self.s3_client = self._init_s3_client()
