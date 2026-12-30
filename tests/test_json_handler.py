@@ -505,6 +505,57 @@ class JsonInputHandlerTest(unittest.TestCase):
                 )
         self.assertEqual(sample_path.read_bytes(), sample_before)
 
+    def test_get_applicants_treats_non_list_compare_with_as_missing(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        sample_path = repo_root / "examples" / "manifest.json"
+        sample_before = sample_path.read_bytes()
+        for invalid_compare_with in (None, "selfie", 42, False, {"s": True}):
+            with self.subTest(compare_with=invalid_compare_with):
+                manifest = json.loads(sample_before)
+                manifest["comparison_matrix"][0]["compare_with"] = invalid_compare_with
+                # A string value must not be interpreted as a set of characters.
+                manifest["applicants"][0]["documents"].append(
+                    {
+                        "file_path": "s3://example-bucket/demo/unrelated.jpg",
+                        "document_class": "s",
+                        "original_filename": "unrelated.jpg",
+                    }
+                )
+                fake_client = FakeS3Client()
+                boto3_mock = Mock()
+                boto3_mock.client.return_value = fake_client
+
+                handler_module = "src.input_handlers.json_handler"
+                previous_module = sys.modules.pop(handler_module, None)
+                try:
+                    with TemporaryDirectory() as root, patch.dict(
+                        sys.modules, {"boto3": boto3_mock, "dotenv": Mock()}
+                    ), patch.object(handlers, "json_handler", None, create=True):
+                        from src.input_handlers.json_handler import JsonInputHandler
+
+                        case_path = Path(root) / "case.json"
+                        case_path.write_text(json.dumps(manifest), encoding="utf-8")
+                        with contextlib.redirect_stdout(io.StringIO()):
+                            people = list(JsonInputHandler(str(case_path)).get_applicants())
+                finally:
+                    sys.modules.pop(handler_module, None)
+                    if previous_module is not None:
+                        sys.modules[handler_module] = previous_module
+
+                self.assertEqual(
+                    [(p.role, len(p.primary_docs), len(p.comparison_docs)) for p in people],
+                    [("Applicant", 1, 0), ("CoApplicant1", 1, 1)],
+                )
+                self.assertEqual(
+                    fake_client.downloads,
+                    [
+                        ("example-bucket", "demo/id.jpg"),
+                        ("example-bucket", "demo/co-applicant-id.jpg"),
+                        ("example-bucket", "demo/co-applicant-selfie.jpg"),
+                    ],
+                )
+        self.assertEqual(sample_path.read_bytes(), sample_before)
+
     def test_non_list_comparison_matrix_still_raises_json_input_error(self):
         handler_module = "src.input_handlers.json_handler"
         previous_module = sys.modules.pop(handler_module, None)
