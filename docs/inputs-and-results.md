@@ -23,7 +23,7 @@ The manifest uses two arrays.
 | `comparison_matrix` | A `role`, one `primary` class and a list of `compare_with` classes |
 | `applicants` | A person `key` and a list of `documents`. Each document has a `document_class`, an S3 `file_path` and an `original_filename`. |
 
-The key `applicant` maps to the role `Applicant`. For an additional person, pair `co_applicant_1` with `CoApplicant1` in the matrix. Class names must match the configured strings exactly. Unmapped people and unrelated document classes are skipped.
+The key `applicant` maps to the role `Applicant`. For an additional person, pair `co_applicant_1` with `CoApplicant1` in the matrix. Class names must match the configured strings exactly. A missing or non-array `compare_with` value selects no comparison classes for that role. Unmapped people and unrelated document classes are skipped.
 
 Downloads stay in `dataset/` beside the manifest. The handler reuses an existing file with the same basename within a role and category. Use distinct filenames and a fresh working directory per case. Check the log for skipped or failed downloads.
 
