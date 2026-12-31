@@ -84,6 +84,22 @@ class FolderInputTest(unittest.TestCase):
             self.assertEqual([d.original_filename for d in applicant.primary_docs], ["scan.jpg"])
             self.assertEqual([d.original_filename for d in applicant.comparison_docs], ["photo.PNG"])
 
+    def test_windows_metadata_files_are_skipped_in_both_document_folders(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            expected = ["Thumbs.db.jpg", "id.pdf"]
+            for folder, names in (
+                ("primary", ("Thumbs.db", "DESKTOP.INI")),
+                ("compare_with", ("THUMBS.DB", "desktop.ini")),
+            ):
+                directory = Path(tmp) / "applicant" / folder
+                directory.mkdir(parents=True)
+                for name in (*names, *expected, ".DS_Store", "~$book.xlsx"):
+                    (directory / name).touch()
+
+            applicant, = FolderInputHandler(tmp).get_applicants()
+            self.assertEqual([d.original_filename for d in applicant.primary_docs], expected)
+            self.assertEqual([d.original_filename for d in applicant.comparison_docs], expected)
+
     def test_excel_owner_files_are_skipped_in_both_document_folders(self):
         with tempfile.TemporaryDirectory() as tmp:
             keep = ["case.xlsx", "book.XLSM", "~draft.jpg", "~$notes.pdf"]
