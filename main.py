@@ -10,6 +10,8 @@ def main():
     parser.add_argument('--output', default='output.json', help="Path to output JSON file (default: %(default)s in the working directory; the parent directory must already exist)")
     
     args = parser.parse_args()
+    if args.output == "":
+        parser.error("--output must not be empty")
     if os.path.isdir(args.output):
         parser.error("--output must be a file, not a directory")
     output_parent = os.path.dirname(args.output) or os.curdir
