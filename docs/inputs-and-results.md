@@ -10,6 +10,14 @@ JSON mode instead preserves the order you supply: mapped people and their docume
 
 ## S3 input
 
+Before configuring AWS, run this offline check from the repository root with Python 3.11:
+
+```sh
+python3 -S -m unittest discover -s tests -p test_json_handler.py -k pairs_primary_and_comparison_docs -v
+```
+
+A successful run reports one test and ends with `OK`. The [test](../tests/test_json_handler.py) runs the JSON reader against a temporary copy of the sample using a fake S3 client and checks exactly four download requests: `id.jpg` and `selfie.jpg` for `Applicant`, and `co-applicant-id.jpg` and `co-applicant-selfie.jpg` for `CoApplicant1`. No packages, AWS credentials or photos are needed. Actual downloads and face matching are outside this check.
+
 Copy [the sample manifest](../examples/manifest.json) to a fresh, private working directory **outside the checkout**. Replace the example object URLs with paths you are authorized to read. The sample lists two files for each person: `id.jpg` and `selfie.jpg` for `applicant`, and `co-applicant-id.jpg` and `co-applicant-selfie.jpg` for `co_applicant_1`. Set up AWS credentials through your local AWS configuration. The handler uses `AWS_REGION` and defaults to `ap-south-1`.
 
 ```sh
