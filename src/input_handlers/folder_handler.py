@@ -42,7 +42,8 @@ class FolderInputHandler(BaseInputHandler):
             # Process Primary Docs
             if os.path.isdir(primary_dir):
                 for fname in sorted(os.listdir(primary_dir)):
-                    if fname.startswith('.') or _is_excel_owner_file(fname):
+                    if (fname.startswith('.') or _is_excel_owner_file(fname)
+                            or fname.lower() in ('thumbs.db', 'desktop.ini')):
                         continue
                     fpath = os.path.join(primary_dir, fname)
                     if os.path.isfile(fpath):
@@ -55,7 +56,8 @@ class FolderInputHandler(BaseInputHandler):
             # Process Comparison Docs
             if os.path.isdir(compare_dir):
                 for fname in sorted(os.listdir(compare_dir)):
-                    if fname.startswith('.') or _is_excel_owner_file(fname):
+                    if (fname.startswith('.') or _is_excel_owner_file(fname)
+                            or fname.lower() in ('thumbs.db', 'desktop.ini')):
                         continue
                     fpath = os.path.join(compare_dir, fname)
                     if os.path.isfile(fpath):
