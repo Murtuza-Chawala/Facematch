@@ -77,6 +77,10 @@ class JsonInputHandler(BaseInputHandler):
         
         local_path = os.path.join(target_dir, filename)
 
+        if os.path.isdir(local_path):
+            print("Skipping document because the cache entry is a directory.")
+            return None
+
         if not os.path.exists(local_path):
             print(f"Downloading {s3_url} to {local_path}...")
             try:
