@@ -16,8 +16,11 @@ class HelpWithoutDependencies(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         for flag in ("--mode", "--input", "--output"):
             self.assertIn(flag, result.stdout)
-        # Collapse argparse line wrapping before checking the --output facts.
+        # Collapse argparse line wrapping before checking input and output guidance.
         help_text = " ".join(result.stdout.split())
+        self.assertIn("manifest file (json mode)", help_text)
+        self.assertIn("case directory containing role folders", help_text)
+        self.assertIn("--input documents finds applicant/primary/ and applicant/compare_with/", help_text)
         self.assertIn("default: output.json in the working directory", help_text)
         self.assertIn("parent directory must already exist", help_text)
 
