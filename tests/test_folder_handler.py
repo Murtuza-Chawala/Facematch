@@ -133,6 +133,26 @@ class FolderInputTest(unittest.TestCase):
                 self.assertEqual([d.original_filename for d in applicant.comparison_docs], comparison)
                 self.assertEqual(people["co-applicant"].primary_docs[0].original_filename, "record.pdf")
 
+    def test_comparison_folder_is_ignored_until_renamed_to_compare_with(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            role = Path(tmp) / "applicant"
+            for name in ("primary/id.pdf", "comparison/photo.jpg"):
+                path = role / name
+                path.parent.mkdir(parents=True)
+                path.touch()
+
+            applicant, = FolderInputHandler(tmp).get_applicants()
+            self.assertEqual(applicant.role, "applicant")
+            self.assertEqual([d.original_filename for d in applicant.primary_docs], ["id.pdf"])
+            self.assertEqual([d.original_filename for d in applicant.comparison_docs], [])
+
+            (role / "comparison").rename(role / "compare_with")
+
+            applicant, = FolderInputHandler(tmp).get_applicants()
+            self.assertEqual(applicant.role, "applicant")
+            self.assertEqual([d.original_filename for d in applicant.primary_docs], ["id.pdf"])
+            self.assertEqual([d.original_filename for d in applicant.comparison_docs], ["photo.jpg"])
+
     def test_files_in_nested_folders_are_ignored(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
