@@ -39,6 +39,34 @@ class DocumentExtractorImageTypesTest(unittest.TestCase):
                     self.assertEqual(list(reader.extract_images(str(path))), [str(path)])
                     self.assertEqual(list(out_dir.iterdir()), [])
 
+    def test_legacy_excel_warning_explains_conversion_without_writing(self):
+        with tempfile.TemporaryDirectory() as root:
+            out_dir = Path(root) / "out"
+            out_dir.mkdir()
+            reader = self.extractor(temp_dir=str(out_dir))
+            original = b"synthetic legacy workbook"
+            for suffix in (".xls", ".XLS"):
+                with self.subTest(suffix=suffix):
+                    path = Path(root) / ("old" + suffix)
+                    path.write_bytes(original)
+                    output = io.StringIO()
+                    with redirect_stdout(output):
+                        self.assertEqual(list(reader.extract_images(str(path))), [])
+                    self.assertEqual(path.read_bytes(), original)
+                    self.assertEqual(list(out_dir.iterdir()), [])
+                    self.assertIn(f"Skipping {path}", output.getvalue())
+                    self.assertIn(
+                        "Convert a copy to .xlsx with embedded JPEG or PNG images", output.getvalue()
+                    )
+                    self.assertIn(
+                        "Renaming the extension alone does not convert the file", output.getvalue()
+                    )
+
+            scan = Path(root) / "scan.png"
+            scan.write_bytes(b"synthetic image")
+            self.assertEqual(list(reader.extract_images(str(scan))), [str(scan)])
+            self.assertEqual(list(out_dir.iterdir()), [])
+
     def test_unsupported_extension_yields_nothing(self):
         with tempfile.TemporaryDirectory() as root:
             path = Path(root) / "scan.txt"

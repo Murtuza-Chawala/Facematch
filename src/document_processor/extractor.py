@@ -34,7 +34,11 @@ class DocumentExtractor:
         elif ext in ['.xlsx', '.xlsm']:
             yield from self._extract_from_excel(file_path)
         elif ext == '.xls':
-            print(f"Warning: .xls format not fully supported for image extraction without external tools. Skipping {file_path}")
+            print(
+                f"Warning: .xls format not supported for image extraction. Skipping {file_path}. "
+                "Convert a copy to .xlsx with embedded JPEG or PNG images and retry. "
+                "Renaming the extension alone does not convert the file."
+            )
             # .xls is binary OLE2. Hard to extract images without proprietary libs or conversion.
             # We could try to use some library if needed, but for now skip.
             pass
